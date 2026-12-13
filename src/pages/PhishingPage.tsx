@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { phishingSamples } from '../data/phishingData';
 import { useApp } from '../context/AppContext';
-import { RiskLevel } from '../types';
+import type { RiskLevel } from '../types';
 
 export const PhishingPage: React.FC = () => {
   const { recordPhishingAnswer, addCheckerLog } = useApp();
