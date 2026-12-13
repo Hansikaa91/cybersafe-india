@@ -1,8 +1,35 @@
 export type Language = 'en' | 'hi';
 
-export type ScamDomain = 'phishing' | 'digital-arrest' | 'malicious-apps';
+export type ScamDomain =
+  | 'phishing'
+  | 'digital-arrest'
+  | 'malicious-apps';
 
-export type RiskLevel = 'Low' | 'Medium' | 'High';
+export type RiskLevel =
+  | 'Low'
+  | 'Medium'
+  | 'High'
+  | 'Low Risk'
+  | 'Moderate Risk'
+  | 'High Risk';
+
+export type Difficulty =
+  | 'All'
+  | 'Beginner'
+  | 'Intermediate'
+  | 'Advanced'
+  | 'Easy'
+  | 'Medium'
+  | 'Hard';
+
+export type QuizCategory =
+  | 'All'
+  | ScamDomain
+  | 'Phishing & Links'
+  | 'Digital Arrest'
+  | 'UPI & Banking'
+  | 'Malicious Apps'
+  | 'Passwords & 2FA';
 
 export interface PhishingSample {
   id: string;
@@ -14,6 +41,8 @@ export interface PhishingSample {
   redFlags: string[];
   suspiciousPhrases: string[];
   explanation: string;
+  isScam?: boolean;
+  preview?: string;
 }
 
 export interface QuizQuestion {
@@ -29,8 +58,8 @@ export interface QuizQuestion {
 export interface QuizAttempt {
   id: string;
   date: string;
-  category: ScamDomain | 'mixed';
-  difficulty: 'Easy' | 'Medium' | 'Hard';
+  category: QuizCategory | 'mixed';
+  difficulty: Difficulty;
   score: number;
   total: number;
 }
@@ -38,10 +67,14 @@ export interface QuizAttempt {
 export interface CheckerLog {
   id: string;
   date: string;
-  mode: 'app' | 'link';
-  target: string;
-  risk: RiskLevel;
-  reasons: string[];
+  type?: string;
+  summary?: string;
+  riskLevel?: RiskLevel | string;
+  score?: number;
+  mode?: 'app' | 'link';
+  target?: string;
+  risk?: RiskLevel;
+  reasons?: string[];
 }
 
 export interface Article {
@@ -69,9 +102,17 @@ export interface ScamAlertItem {
   date: string;
 }
 
+export interface BadgeItem {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+}
+
 export interface UserState {
   name: string;
   avatar: string;
+  language: Language;
   streak: number;
   lastActiveDate: string;
   phishingSimCompleted: number;
@@ -82,10 +123,4 @@ export interface UserState {
   quizHistory: QuizAttempt[];
   savedArticles: string[];
   readArticles: string[];
-}
-export interface CheckerLog {
-  // Keep everything already inside CheckerLog here
-  summary?: string;
-  type?: string;
-  riskLevel?: string;
 }
