@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { glossaryTerms, learnArticles, scamAlerts } from '../data/learnData';
 import { useApp } from '../context/AppContext';
-import { Article } from '../types';
+import type { Article } from '../types';
 
 const CATEGORIES = [
   'All',
