@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { appPermissions } from '../data/appCheckerData';
 import { useApp } from '../context/AppContext';
-import { RiskLevel } from '../types';
+import type { RiskLevel } from '../types';
 
 export const AppCheckerPage: React.FC = () => {
   const { addCheckerLog } = useApp();
