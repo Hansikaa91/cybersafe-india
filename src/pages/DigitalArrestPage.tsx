@@ -9,10 +9,10 @@ import {
   Video,
 } from 'lucide-react';
 import {
-  BranchOption,
   digitalArrestCallNodes,
   digitalArrestSteps,
 } from '../data/digitalArrestData';
+import type { BranchOption } from '../data/digitalArrestData';
 import { useApp } from '../context/AppContext';
 
 export const DigitalArrestPage: React.FC = () => {
