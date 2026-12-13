@@ -1,4 +1,4 @@
-import { Article, ScamAlertItem } from '../types';
+import type { Article, ScamAlertItem } from '../types';
 
 export const glossaryTerms: { term: string; meaning: string }[] = [
   {
