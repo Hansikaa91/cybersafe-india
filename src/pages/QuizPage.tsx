@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Award, CheckCircle2, HelpCircle, RotateCcw, XCircle } from 'lucide-react';
 import { quizQuestions } from '../data/quizData';
 import { useApp } from '../context/AppContext';
-import { Difficulty, QuizCategory } from '../types';
+import type { Difficulty, QuizCategory } from '../types';
 
 const CATEGORIES: QuizCategory[] = [
   'All',
