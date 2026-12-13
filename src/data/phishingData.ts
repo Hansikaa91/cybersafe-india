@@ -1,4 +1,4 @@
-import { PhishingSample } from '../types';
+import type { PhishingSample } from '../types';
 
 export const phishingSamples: PhishingSample[] = [
   {
