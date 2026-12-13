@@ -4,9 +4,11 @@ export interface PermissionInfo {
   riskWeight: number;
   plainExplanation: string;
   redFlagExample: string;
+  riskPoints: number;
+  reason: string;
 }
 
-export const dangerousPermissions: PermissionInfo[] = [
+const permissionData = [
   {
     id: 'sms',
     label: 'Read / Send SMS Messages',
@@ -39,7 +41,7 @@ export const dangerousPermissions: PermissionInfo[] = [
     id: 'install_unknown',
     label: 'Install Unknown Apps',
     riskWeight: 25,
-    plainExplanation: 'Lets the app download and prompt installation of other APK packages.',
+    plainExplanation: 'Lets an app download and prompt installation of other APK packages.',
     redFlagExample: 'Side-loaded installer apps pushing follow-up malicious APKs.',
   },
   {
@@ -65,35 +67,45 @@ export const dangerousPermissions: PermissionInfo[] = [
   },
 ];
 
+export const dangerousPermissions: PermissionInfo[] = permissionData.map(
+  (permission) => ({
+    ...permission,
+    riskPoints: permission.riskWeight,
+    reason: permission.plainExplanation,
+  })
+);
+
+export const appPermissions = dangerousPermissions;
+
 export const ifInfectedSteps = [
   {
     step: 1,
     title: 'Go Offline Immediately',
-    detail: 'Turn on Airplane Mode or disconnect Wi-Fi and mobile data so malware cannot exfiltrate data or receive remote commands.',
+    detail: 'Disconnect Wi-Fi and mobile data if you suspect an app is compromised.',
   },
   {
     step: 2,
-    title: 'Revoke Device Admin & Accessibility',
-    detail: 'Open Settings > Security / Accessibility / Device Admin Apps and turn off suspicious permissions so the app cannot block removal.',
+    title: 'Review Suspicious Permissions',
+    detail: 'Review device administrator and accessibility permissions in your phone settings.',
   },
   {
     step: 3,
-    title: 'Uninstall via Safe Mode if Needed',
-    detail: 'If an app will not uninstall normally, boot your Android phone into Safe Mode (third-party apps paused) and uninstall it from Settings > Apps.',
+    title: 'Seek Help Removing the App',
+    detail: 'If an app cannot be removed normally, ask a trusted technician or device support service for help.',
   },
   {
     step: 4,
     title: 'Alert Your Bank & Call 1930',
-    detail: 'If you opened banking apps or shared OTPs/UPI PINs while the app was installed, contact your bank immediately to block cards/UPI and call 1930.',
+    detail: 'If you shared banking details or suspect financial fraud, contact your bank immediately and call 1930.',
   },
   {
     step: 5,
     title: 'Change Passwords from Another Safe Device',
-    detail: 'From a clean phone or computer, reset banking, email, and UPI credentials and enable strong two-factor authentication (2FA).',
+    detail: 'Use a trusted device to change important passwords and enable two-factor authentication.',
   },
   {
     step: 6,
-    title: 'Run Google Play Protect & Check Files',
-    detail: 'Turn on Google Play Protect to scan for harmful apps, and delete any suspicious .apk files from your Downloads folder.',
+    title: 'Run a Security Scan',
+    detail: 'Use Google Play Protect or your device security settings to check for harmful apps.',
   },
 ];
