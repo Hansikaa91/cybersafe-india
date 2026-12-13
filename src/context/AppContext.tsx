@@ -1,5 +1,20 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { BadgeItem, CheckerLog, Language, QuizAttempt, UserState } from '../types';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
+import type {
+  BadgeItem,
+  CheckerLog,
+  Language,
+  QuizAttempt,
+  UserState,
+} from '../types';
+
 import { translations } from '../data/translations';
 
 const STORAGE_KEY = 'cybersafe_india_user_state_v1';
@@ -10,9 +25,11 @@ const DEFAULT_USER_STATE: UserState = {
   avatar: '🛡️',
   language: 'en',
   streak: 1,
+  lastActiveDate: '',
   phishingSimCompleted: 0,
   phishingSimCorrect: 0,
   digitalArrestCompleted: false,
+  digitalArrestScore: 0,
   readArticles: [],
   savedArticles: [],
   quizHistory: [],
@@ -22,13 +39,17 @@ const DEFAULT_USER_STATE: UserState = {
 interface AppContextValue {
   userState: UserState;
   language: Language;
+  lang: Language;
   setLanguage: (lang: Language) => void;
+  setLang: (lang: Language) => void;
   darkMode: boolean;
   toggleDarkMode: () => void;
+  setDarkMode: (value: boolean) => void;
   t: (key: string) => string;
   updateProfile: (name: string, avatar: string) => void;
   recordPhishingAnswer: (isCorrect: boolean) => void;
   markDigitalArrestCompleted: () => void;
+  completeDigitalArrestSim: (score: number) => void;
   markArticleRead: (slug: string) => void;
   toggleSavedArticle: (slug: string) => void;
   addQuizAttempt: (attempt: Omit<QuizAttempt, 'id' | 'date'>) => void;
@@ -40,19 +61,33 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   const [userState, setUserState] = useState<UserState>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
+
       if (!raw) return DEFAULT_USER_STATE;
+
       const parsed = JSON.parse(raw) as Partial<UserState>;
+
       return {
         ...DEFAULT_USER_STATE,
         ...parsed,
-        readArticles: Array.isArray(parsed.readArticles) ? parsed.readArticles : [],
-        savedArticles: Array.isArray(parsed.savedArticles) ? parsed.savedArticles : [],
-        quizHistory: Array.isArray(parsed.quizHistory) ? parsed.quizHistory : [],
-        checkerLogs: Array.isArray(parsed.checkerLogs) ? parsed.checkerLogs : [],
+        language: parsed.language === 'hi' ? 'hi' : 'en',
+        readArticles: Array.isArray(parsed.readArticles)
+          ? parsed.readArticles
+          : [],
+        savedArticles: Array.isArray(parsed.savedArticles)
+          ? parsed.savedArticles
+          : [],
+        quizHistory: Array.isArray(parsed.quizHistory)
+          ? parsed.quizHistory
+          : [],
+        checkerLogs: Array.isArray(parsed.checkerLogs)
+          ? parsed.checkerLogs
+          : [],
       };
     } catch {
       return DEFAULT_USER_STATE;
@@ -62,9 +97,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_KEY);
+
       if (savedTheme === 'dark') return true;
       if (savedTheme === 'light') return false;
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      return (
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+      );
     } catch {
       return false;
     }
@@ -74,7 +113,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userState));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors.
     }
   }, [userState]);
 
@@ -82,14 +121,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
     } catch {
-      // Ignore storage errors
+      // Ignore storage errors.
     }
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+
+    document.documentElement.classList.toggle('dark', darkMode);
   }, [darkMode]);
 
   const setLanguage = useCallback((lang: Language) => {
@@ -109,8 +144,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const updateProfile = useCallback((name: string, avatar: string) => {
-    const cleanName = name.trim() || 'Cyber Defender';
-    setUserState((prev) => ({ ...prev, name: cleanName, avatar }));
+    setUserState((prev) => ({
+      ...prev,
+      name: name.trim() || 'Cyber Defender',
+      avatar,
+    }));
   }, []);
 
   const recordPhishingAnswer = useCallback((isCorrect: boolean) => {
@@ -121,60 +159,81 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
-  const markDigitalArrestCompleted = useCallback(() => {
-    setUserState((prev) => ({ ...prev, digitalArrestCompleted: true }));
+  const completeDigitalArrestSim = useCallback((score: number) => {
+    setUserState((prev) => ({
+      ...prev,
+      digitalArrestCompleted: true,
+      digitalArrestScore: Math.max(prev.digitalArrestScore, score),
+    }));
   }, []);
+
+  const markDigitalArrestCompleted = useCallback(() => {
+    completeDigitalArrestSim(0);
+  }, [completeDigitalArrestSim]);
 
   const markArticleRead = useCallback((slug: string) => {
     setUserState((prev) => {
       if (prev.readArticles.includes(slug)) return prev;
-      return { ...prev, readArticles: [...prev.readArticles, slug] };
+
+      return {
+        ...prev,
+        readArticles: [...prev.readArticles, slug],
+      };
     });
   }, []);
 
   const toggleSavedArticle = useCallback((slug: string) => {
     setUserState((prev) => {
       const exists = prev.savedArticles.includes(slug);
+
       return {
         ...prev,
         savedArticles: exists
-          ? prev.savedArticles.filter((s) => s !== slug)
+          ? prev.savedArticles.filter((item) => item !== slug)
           : [...prev.savedArticles, slug],
       };
     });
   }, []);
 
-  const addQuizAttempt = useCallback((attempt: Omit<QuizAttempt, 'id' | 'date'>) => {
-    const entry: QuizAttempt = {
-      ...attempt,
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      date: new Date().toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-    };
-    setUserState((prev) => ({
-      ...prev,
-      quizHistory: [entry, ...prev.quizHistory].slice(0, 25),
-    }));
-  }, []);
+  const addQuizAttempt = useCallback(
+    (attempt: Omit<QuizAttempt, 'id' | 'date'>) => {
+      const entry: QuizAttempt = {
+        ...attempt,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: new Date().toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+      };
 
-  const addCheckerLog = useCallback((log: Omit<CheckerLog, 'id' | 'date'>) => {
-    const entry: CheckerLog = {
-      ...log,
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      date: new Date().toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-    };
-    setUserState((prev) => ({
-      ...prev,
-      checkerLogs: [entry, ...prev.checkerLogs].slice(0, 30),
-    }));
-  }, []);
+      setUserState((prev) => ({
+        ...prev,
+        quizHistory: [entry, ...prev.quizHistory].slice(0, 25),
+      }));
+    },
+    []
+  );
+
+  const addCheckerLog = useCallback(
+    (log: Omit<CheckerLog, 'id' | 'date'>) => {
+      const entry: CheckerLog = {
+        ...log,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: new Date().toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+      };
+
+      setUserState((prev) => ({
+        ...prev,
+        checkerLogs: [entry, ...prev.checkerLogs].slice(0, 30),
+      }));
+    },
+    []
+  );
 
   const resetProgress = useCallback(() => {
     setUserState((prev) => ({
@@ -192,14 +251,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const checkerPts = Math.min(15, userState.checkerLogs.length * 5);
 
     let quizPts = 0;
+
     if (userState.quizHistory.length > 0) {
       const bestRatio = Math.max(
-        ...userState.quizHistory.map((q) => (q.total > 0 ? q.score / q.total : 0))
+        ...userState.quizHistory.map((q) =>
+          q.total > 0 ? q.score / q.total : 0
+        )
       );
+
       quizPts = Math.round(bestRatio * 20);
     }
 
-    return Math.min(100, phishingPts + callPts + readPts + checkerPts + quizPts);
+    return Math.min(
+      100,
+      phishingPts + callPts + readPts + checkerPts + quizPts
+    );
   }, [userState]);
 
   const badges = useMemo<BadgeItem[]>(() => {
@@ -245,13 +311,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     () => ({
       userState,
       language: userState.language,
+      lang: userState.language,
       setLanguage,
+      setLang: setLanguage,
       darkMode,
       toggleDarkMode,
+      setDarkMode,
       t,
       updateProfile,
       recordPhishingAnswer,
       markDigitalArrestCompleted,
+      completeDigitalArrestSim,
       markArticleRead,
       toggleSavedArticle,
       addQuizAttempt,
@@ -269,6 +339,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updateProfile,
       recordPhishingAnswer,
       markDigitalArrestCompleted,
+      completeDigitalArrestSim,
       markArticleRead,
       toggleSavedArticle,
       addQuizAttempt,
@@ -279,13 +350,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ]
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+    </AppContext.Provider>
+  );
 };
 
 export const useApp = (): AppContextValue => {
   const ctx = useContext(AppContext);
+
   if (!ctx) {
     throw new Error('useApp must be used within an AppProvider');
   }
+
   return ctx;
 };
